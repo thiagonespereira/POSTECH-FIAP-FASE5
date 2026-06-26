@@ -1,0 +1,209 @@
+{
+  "_meta": {
+    "description": "Mapeia cada classe do detector YOLO (dataset STRIDE guillherms/stride-architecture-components-v1, 32 arquetipos semanticos) para o arquetipo de seguranca em stride_kb.json e o elemento DFD correspondente.",
+    "dataset": "https://huggingface.co/datasets/guillherms/stride-architecture-components-v1",
+    "dfd_elements": {
+      "external_entity": "Ator externo (usuario, servico de terceiros). STRIDE aplicavel: S, R.",
+      "process": "Componente que processa dados (compute, funcao, API, ML). STRIDE aplicavel: S, T, R, I, D, E.",
+      "data_store": "Repositorio de dados (storage, banco, cache, segredos). STRIDE aplicavel: T, I, D (+ R/S/E quando aplicavel).",
+      "data_flow": "Fluxo/transporte de dados (rede, LB, fila, CDN, DNS). STRIDE aplicavel: T, I, D.",
+      "trust_boundary": "Fronteira de confianca (conta, regiao, subnet, resource group)."
+    },
+    "total_classes": 32,
+    "archetypes_count": 28
+  },
+  "classes": {
+    "actor_user": {
+      "archetype": "user_actor",
+      "dfd_element": "external_entity",
+      "provider": "generic",
+      "display_name": "Usuario / Ator"
+    },
+    "actor_admin": {
+      "archetype": "user_actor",
+      "dfd_element": "external_entity",
+      "provider": "generic",
+      "display_name": "Administrador / Ator privilegiado"
+    },
+    "edge_ddos_protection": {
+      "archetype": "waf",
+      "dfd_element": "process",
+      "provider": "generic",
+      "display_name": "Protecao DDoS (Edge)"
+    },
+    "edge_cdn": {
+      "archetype": "cdn",
+      "dfd_element": "data_flow",
+      "provider": "generic",
+      "display_name": "CDN (Edge)"
+    },
+    "edge_waf": {
+      "archetype": "waf",
+      "dfd_element": "process",
+      "provider": "generic",
+      "display_name": "WAF (Edge)"
+    },
+    "edge_gateway": {
+      "archetype": "api_gateway",
+      "dfd_element": "process",
+      "provider": "generic",
+      "display_name": "API Gateway (Edge)"
+    },
+    "edge_portal": {
+      "archetype": "web_app",
+      "dfd_element": "process",
+      "provider": "generic",
+      "display_name": "Portal (Edge)"
+    },
+    "external_entry_point": {
+      "archetype": "external_service",
+      "dfd_element": "external_entity",
+      "provider": "generic",
+      "display_name": "Ponto de entrada externo"
+    },
+    "integration_orchestrator": {
+      "archetype": "devops_iac",
+      "dfd_element": "process",
+      "provider": "generic",
+      "display_name": "Orquestrador de integracao"
+    },
+    "integration_messaging": {
+      "archetype": "messaging",
+      "dfd_element": "data_flow",
+      "provider": "generic",
+      "display_name": "Mensageria / Integracao"
+    },
+    "compute_load_balancer": {
+      "archetype": "load_balancer",
+      "dfd_element": "data_flow",
+      "provider": "generic",
+      "display_name": "Load Balancer"
+    },
+    "compute_service": {
+      "archetype": "compute",
+      "dfd_element": "process",
+      "provider": "generic",
+      "display_name": "Servico de computacao"
+    },
+    "compute_worker": {
+      "archetype": "compute",
+      "dfd_element": "process",
+      "provider": "generic",
+      "display_name": "Worker / processamento"
+    },
+    "data_database": {
+      "archetype": "relational_db",
+      "dfd_element": "data_store",
+      "provider": "generic",
+      "display_name": "Banco de dados"
+    },
+    "data_cache": {
+      "archetype": "cache",
+      "dfd_element": "data_store",
+      "provider": "generic",
+      "display_name": "Cache"
+    },
+    "data_storage": {
+      "archetype": "object_storage",
+      "dfd_element": "data_store",
+      "provider": "generic",
+      "display_name": "Armazenamento de objetos"
+    },
+    "security_identity_provider": {
+      "archetype": "identity",
+      "dfd_element": "process",
+      "provider": "generic",
+      "display_name": "Provedor de identidade (IAM)"
+    },
+    "security_key_management": {
+      "archetype": "secrets_kms",
+      "dfd_element": "data_store",
+      "provider": "generic",
+      "display_name": "Gestao de chaves / KMS"
+    },
+    "obs_monitoring": {
+      "archetype": "monitoring",
+      "dfd_element": "process",
+      "provider": "generic",
+      "display_name": "Monitoramento"
+    },
+    "obs_audit": {
+      "archetype": "monitoring",
+      "dfd_element": "process",
+      "provider": "generic",
+      "display_name": "Auditoria / logs"
+    },
+    "external_backend_service": {
+      "archetype": "external_service",
+      "dfd_element": "external_entity",
+      "provider": "generic",
+      "display_name": "Servico backend externo"
+    },
+    "external_saas_service": {
+      "archetype": "external_service",
+      "dfd_element": "external_entity",
+      "provider": "generic",
+      "display_name": "SaaS externo"
+    },
+    "external_web_service": {
+      "archetype": "external_service",
+      "dfd_element": "external_entity",
+      "provider": "generic",
+      "display_name": "Servico web externo"
+    },
+    "communication_service": {
+      "archetype": "messaging",
+      "dfd_element": "data_flow",
+      "provider": "generic",
+      "display_name": "Servico de comunicacao"
+    },
+    "backup_service": {
+      "archetype": "backup",
+      "dfd_element": "data_store",
+      "provider": "generic",
+      "display_name": "Backup"
+    },
+    "boundary_cloud": {
+      "archetype": "boundary",
+      "dfd_element": "trust_boundary",
+      "provider": "generic",
+      "display_name": "Fronteira: nuvem / conta"
+    },
+    "boundary_region": {
+      "archetype": "boundary",
+      "dfd_element": "trust_boundary",
+      "provider": "generic",
+      "display_name": "Fronteira: regiao"
+    },
+    "boundary_resource_group": {
+      "archetype": "governance",
+      "dfd_element": "trust_boundary",
+      "provider": "generic",
+      "display_name": "Resource group / governanca"
+    },
+    "boundary_vpc_or_vnet": {
+      "archetype": "network",
+      "dfd_element": "data_flow",
+      "provider": "generic",
+      "display_name": "VPC / VNet"
+    },
+    "boundary_subnet_public": {
+      "archetype": "boundary",
+      "dfd_element": "trust_boundary",
+      "provider": "generic",
+      "display_name": "Subnet publica"
+    },
+    "boundary_subnet_private": {
+      "archetype": "boundary",
+      "dfd_element": "trust_boundary",
+      "provider": "generic",
+      "display_name": "Subnet privada"
+    },
+    "boundary_autoscaling_group": {
+      "archetype": "compute",
+      "dfd_element": "process",
+      "provider": "generic",
+      "display_name": "Auto Scaling Group"
+    }
+  }
+}

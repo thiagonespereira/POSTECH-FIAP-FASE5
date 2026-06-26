@@ -1,0 +1,151 @@
+<!doctype html><html lang='pt-br'><head><meta charset='utf-8'><title>Relatorio de Threat Modeling (STRIDE)</title><style>
+    body { font-family: -apple-system, Segoe UI, Roboto, Arial, sans-serif; max-width: 900px;
+           margin: 2rem auto; padding: 0 1rem; color: #1a1a1a; line-height: 1.55; }
+    h1 { border-bottom: 3px solid #2c3e50; padding-bottom: .3rem; }
+    h2 { color: #2c3e50; border-bottom: 1px solid #ddd; padding-bottom: .2rem; margin-top: 2rem; }
+    h3 { color: #34495e; }
+    code { background: #f4f4f4; padding: .1rem .3rem; border-radius: 3px; }
+    table { border-collapse: collapse; width: 100%; margin: 1rem 0; }
+    th, td { border: 1px solid #ccc; padding: .4rem .6rem; text-align: left; }
+    th { background: #2c3e50; color: #fff; }
+    a { color: #2563eb; word-break: break-all; }
+    </style></head><body><p><strong>Sumario Executivo</strong>
+O sistema analisado consiste em três componentes críticos: Banco de Dados Relacional, Load Balancer e Ator/Usuario externo. O panorama geral de risco é considerado moderado, com 10 ameaças identificadas, sendo 3 de prioridade alta, 6 de prioridade média e 1 de prioridade baixa. Os principais números destacam a necessidade de atenção aos componentes afetados e ao impacto potencial.</p>
+<p><strong>Principais Riscos e Priorizacao</strong></p>
+<h3 id="ameacas-de-alta-prioridade">Ameacas de Alta Prioridade</h3>
+<ul>
+<li><strong>Banco de Dados Relacional</strong>: Acesso ao banco com credenciais estaticas/compartilhadas (S|Media) e Usuario de aplicacao com privilegios de admin (E|Alta). Essas ameaças podem comprometer a segurança dos dados sensíveis armazenados no banco.</li>
+<li><strong>Load Balancer</strong>: Trafego em texto claro / TLS fraco interceptavel (I|Alta). A exposição de dados confidenciais por meio de comunicação não criptografada é uma preocupação significativa.</li>
+</ul>
+<h3 id="ameacas-de-prioridade-media">Ameacas de Prioridade Média</h3>
+<ul>
+<li><strong>Banco de Dados Relacional</strong>: SQL Injection altera/adultera dados (T|Media) e Exaustao de conexoes/recursos derruba o banco (D|Media). Essas ameaças podem causar danos significativos à integridade dos dados.</li>
+<li><strong>Load Balancer</strong>: Adulteracao/sequestro de sessao por headers nao confiaveis (T|Media) e DDoS na camada de transporte/aplicacao (D|Media). A capacidade de interceptação de sessões e ataques de negação de serviço pode comprometer a disponibilidade do sistema.</li>
+<li><strong>Ator/Usuario externo</strong>: Impersonacao do usuario por roubo de credenciais ou sequestro de sessao (S|Media). A identificação e proteção contra tentativas de acessar contas com credenciais roubadas são essenciais.</li>
+</ul>
+<h3 id="ameaca-de-prioridade-baixa">Ameaca de Prioridade Baixa</h3>
+<ul>
+<li><strong>Ator/Usuario externo</strong>: Usuario nega ter realizado uma acao (transacao, alteracao) (R|Baixa). Embora seja importante manter registros e auditorias para rastrear atividades, essa ameaça não é considerada crítica.</li>
+</ul>
+<p><strong>Recomendacoes Gerais</strong></p>
+<ol>
+<li><strong>Implemente autenticação forte</strong>: Use autenticação multifator e proteja as credenciais contra roubo ou compartilhamento.</li>
+<li><strong>Use criptografia adequada</strong>: Certifique-se de que todas as comunicações sejam feitas por meio de conexões seguras (HTTPS) e que os dados sensíveis sejam armazenados em bancos de dados protegidos.</li>
+<li><strong>Monitore o tráfego de rede</strong>: Implemente sistemas de detecção de intrusão para monitorar atividades suspeitas e evitar ataques de negação de serviço.</li>
+<li><strong>Realize auditorias regulares</strong>: Verifique a integridade dos dados, a autenticidade das transações e a conformidade com as políticas de segurança.</li>
+<li><strong>Treine os usuários</strong>: Eduque os usuários sobre práticas de segurança, como gerenciamento de senhas fortes e reconhecimento de ameaças.</li>
+<li><strong>Mantenha atualizados os componentes</strong>: Certifique-se de que todos os componentes, incluindo o sistema operacional, aplicativos e software de terceiros, estejam atualizados com as últimas patchs de segurança.</li>
+<li><strong>Desenvolva um plano de resposta a incidentes</strong>: Defina procedimentos claros para lidar com incidentes de segurança, incluindo comunicação interna e externa, e contenção do dano.</li>
+</ol>
+<hr />
+<h1 id="detalhamento-tecnico-gerado-de-forma-deterministica">Detalhamento Tecnico (gerado de forma deterministica)</h1>
+<h1 id="relatorio-de-threat-modeling-stride">Relatorio de Threat Modeling (STRIDE)</h1>
+<p><em>Gerado em: 2026-06-26T19:34:07</em></p>
+<h2 id="resumo-executivo">Resumo executivo</h2>
+<ul>
+<li>Componentes (arquetipos) analisados: <strong>3</strong></li>
+<li>Ameacas identificadas: <strong>10</strong></li>
+<li>Por prioridade (triagem): Alta <strong>3</strong> | Media <strong>6</strong> | Baixa <strong>1</strong></li>
+<li>Distribuicao STRIDE: S (Spoofing): 2, T (Tampering): 2, I (Information Disclosure): 2, D (Denial of Service): 2, E (Elevation of Privilege): 1, R (Repudiation): 1</li>
+<li>OWASP Top 10 referenciadas: A01:2021, A02:2021, A03:2021, A05:2021, A07:2021, A08:2021, A09:2021</li>
+</ul>
+<h2 id="banco-de-dados-relacional-rds-azure-sql-cloud-sql">Banco de Dados Relacional (RDS / Azure SQL / Cloud SQL)</h2>
+<ul>
+<li>Arquetipo: <code>relational_db</code> | Elemento DFD: <code>data_store</code> | Instancias: 1 | Confianca deteccao: 1.00</li>
+<li>Bancos relacionais gerenciados.</li>
+</ul>
+<h3 id="s-spoofing-acesso-ao-banco-com-credenciais-estaticascompartilhadas-prioridade-media">[S] Spoofing - Acesso ao banco com credenciais estaticas/compartilhadas  <em>(prioridade: Media)</em></h3>
+<ul>
+<li><strong>Vulnerabilidade tipica:</strong> Usuario unico com senha fixa; sem autenticacao IAM</li>
+<li><strong>Referencias:</strong> CWE: CWE-287, CWE-798 | OWASP: A07:2021</li>
+<li><strong>Documentacao:</strong> https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/UsingWithRDS.IAMDBAuth.html</li>
+<li><strong>Contramedidas:</strong></li>
+<li>Autenticacao via IAM/Entra; credenciais por servico em Secrets Manager com rotacao</li>
+</ul>
+<h3 id="t-tampering-sql-injection-alteraadultera-dados-prioridade-media">[T] Tampering - SQL Injection altera/adultera dados  <em>(prioridade: Media)</em></h3>
+<ul>
+<li><strong>Vulnerabilidade tipica:</strong> Queries concatenadas sem parametrizacao</li>
+<li><strong>Referencias:</strong> CWE: CWE-89 | OWASP: A03:2021</li>
+<li><strong>Documentacao:</strong> https://cheatsheetseries.owasp.org/cheatsheets/SQL_Injection_Prevention_Cheat_Sheet.html</li>
+<li><strong>Contramedidas:</strong></li>
+<li>Prepared statements/ORM, least privilege do usuario de app, validacao de input</li>
+</ul>
+<h3 id="i-information-disclosure-banco-acessivel-publicamente-expoe-dados-prioridade-alta">[I] Information Disclosure - Banco acessivel publicamente expoe dados  <em>(prioridade: Alta)</em></h3>
+<ul>
+<li><strong>Vulnerabilidade tipica:</strong> Instancia com IP publico; sem criptografia</li>
+<li><strong>Referencias:</strong> CWE: CWE-200, CWE-311 | OWASP: A02:2021</li>
+<li><strong>Documentacao:</strong> https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/Overview.RDSSecurityGroups.html</li>
+<li><strong>Contramedidas:</strong></li>
+<li>Sem acesso publico; subnets privadas/SG restritos; TLS; criptografia em repouso (KMS)</li>
+</ul>
+<h3 id="d-denial-of-service-exaustao-de-conexoesrecursos-derruba-o-banco-prioridade-media">[D] Denial of Service - Exaustao de conexoes/recursos derruba o banco  <em>(prioridade: Media)</em></h3>
+<ul>
+<li><strong>Vulnerabilidade tipica:</strong> Sem pool/limites; ponto unico de falha</li>
+<li><strong>Referencias:</strong> CWE: CWE-400 | OWASP: A05:2021</li>
+<li><strong>Documentacao:</strong> https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/Concepts.MultiAZ.html</li>
+<li><strong>Contramedidas:</strong></li>
+<li>Connection pooling/proxy, Multi-AZ, read replicas, limites de conexao</li>
+</ul>
+<h3 id="e-elevation-of-privilege-usuario-de-aplicacao-com-privilegios-de-admin-prioridade-alta">[E] Elevation of Privilege - Usuario de aplicacao com privilegios de admin  <em>(prioridade: Alta)</em></h3>
+<ul>
+<li><strong>Vulnerabilidade tipica:</strong> GRANT excessivo (DROP/ALTER) ao usuario de app</li>
+<li><strong>Referencias:</strong> CWE: CWE-269 | OWASP: A01:2021</li>
+<li><strong>Documentacao:</strong> https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/UsingWithRDS.MasterAccounts.html</li>
+<li><strong>Contramedidas:</strong></li>
+<li>Least privilege a nivel de banco; separar contas de admin e de aplicacao</li>
+</ul>
+<h2 id="load-balancer-elbalbnlb-azure-lb-cloud-lb">Load Balancer (ELB/ALB/NLB / Azure LB / Cloud LB)</h2>
+<ul>
+<li>Arquetipo: <code>load_balancer</code> | Elemento DFD: <code>data_flow</code> | Instancias: 1 | Confianca deteccao: 1.00</li>
+<li>Balanceadores de carga e ponto de terminacao TLS.</li>
+</ul>
+<h3 id="t-tampering-adulteracaosequestro-de-sessao-por-headers-nao-confiaveis-prioridade-media">[T] Tampering - Adulteracao/sequestro de sessao por headers nao confiaveis  <em>(prioridade: Media)</em></h3>
+<ul>
+<li><strong>Vulnerabilidade tipica:</strong> Confianca em X-Forwarded-* sem sanitizacao</li>
+<li><strong>Referencias:</strong> CWE: CWE-345 | OWASP: A08:2021</li>
+<li><strong>Documentacao:</strong> https://docs.aws.amazon.com/elasticloadbalancing/latest/application/x-forwarded-headers.html</li>
+<li><strong>Contramedidas:</strong></li>
+<li>Sanitizar/normalizar headers de proxy, validar origem</li>
+</ul>
+<h3 id="i-information-disclosure-trafego-em-texto-claro-tls-fraco-interceptavel-prioridade-alta">[I] Information Disclosure - Trafego em texto claro / TLS fraco interceptavel  <em>(prioridade: Alta)</em></h3>
+<ul>
+<li><strong>Vulnerabilidade tipica:</strong> Listener HTTP, ciphers/protocolos obsoletos</li>
+<li><strong>Referencias:</strong> CWE: CWE-319, CWE-326 | OWASP: A02:2021</li>
+<li><strong>Documentacao:</strong> https://docs.aws.amazon.com/elasticloadbalancing/latest/application/create-https-listener.html</li>
+<li><strong>Contramedidas:</strong></li>
+<li>HTTPS only, security policy TLS 1.2+/1.3, redirect HTTP-&gt;HTTPS</li>
+</ul>
+<h3 id="d-denial-of-service-ddos-na-camada-de-transporteaplicacao-prioridade-media">[D] Denial of Service - DDoS na camada de transporte/aplicacao  <em>(prioridade: Media)</em></h3>
+<ul>
+<li><strong>Vulnerabilidade tipica:</strong> Sem protecao DDoS/WAF associada</li>
+<li><strong>Referencias:</strong> CWE: CWE-770 | OWASP: A05:2021</li>
+<li><strong>Documentacao:</strong> https://docs.aws.amazon.com/waf/latest/developerguide/ddos-overview.html</li>
+<li><strong>Contramedidas:</strong></li>
+<li>Shield/DDoS Protection, WAF, cross-zone e health checks</li>
+</ul>
+<h2 id="ator-usuario-externo">Ator / Usuario externo</h2>
+<ul>
+<li>Arquetipo: <code>user_actor</code> | Elemento DFD: <code>external_entity</code> | Instancias: 1 | Confianca deteccao: 1.00</li>
+<li>Pessoa ou cliente externo que interage com o sistema atraves de fronteiras de confianca.</li>
+</ul>
+<h3 id="s-spoofing-impersonacao-do-usuario-por-roubo-de-credenciais-ou-sequestro-de-sessao-prioridade-media">[S] Spoofing - Impersonacao do usuario por roubo de credenciais ou sequestro de sessao  <em>(prioridade: Media)</em></h3>
+<ul>
+<li><strong>Vulnerabilidade tipica:</strong> Autenticacao fraca, ausencia de MFA, tokens de sessao previsiveis ou sem expiracao</li>
+<li><strong>Referencias:</strong> CWE: CWE-287, CWE-384 | OWASP: A07:2021</li>
+<li><strong>Documentacao:</strong> https://cheatsheetseries.owasp.org/cheatsheets/Authentication_Cheat_Sheet.html</li>
+<li><strong>Contramedidas:</strong></li>
+<li>Exigir MFA e politicas de senha forte</li>
+<li>Usar OAuth 2.0 / OIDC com tokens de curta duracao e rotacao</li>
+<li>Cookies de sessao com flags Secure, HttpOnly e SameSite; expiracao e invalidacao no logout</li>
+</ul>
+<h3 id="r-repudiation-usuario-nega-ter-realizado-uma-acao-transacao-alteracao-prioridade-baixa">[R] Repudiation - Usuario nega ter realizado uma acao (transacao, alteracao)  <em>(prioridade: Baixa)</em></h3>
+<ul>
+<li><strong>Vulnerabilidade tipica:</strong> Ausencia de trilha de auditoria associada a identidade autenticada</li>
+<li><strong>Referencias:</strong> CWE: CWE-778 | OWASP: A09:2021</li>
+<li><strong>Documentacao:</strong> https://cheatsheetseries.owasp.org/cheatsheets/Logging_Cheat_Sheet.html</li>
+<li><strong>Contramedidas:</strong></li>
+<li>Registrar acoes sensiveis com identidade, timestamp e correlacao de request</li>
+<li>Logs imutaveis/append-only e assinaturas digitais quando aplicavel</li>
+</ul>
+<hr />
+<p><strong>Fontes da base de conhecimento:</strong> Microsoft - STRIDE / Threat Modeling (learn.microsoft.com); OWASP Threat Modeling Cheat Sheet; OWASP Top 10 2021; OWASP Top 10 for LLM Applications; MITRE CWE; AWS Well-Architected Framework - Security Pillar; Azure / Google Cloud security documentation</p></body></html>

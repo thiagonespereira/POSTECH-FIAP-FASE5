@@ -1,0 +1,31 @@
+# Trabalho Final Fase 5 - Modelagem de Ameacas STRIDE com IA
+# Python 3.10+ recomendado
+#
+# ATENCAO (GPU RTX 5060 Ti / Blackwell, sm_120):
+# Instale o PyTorch com build CUDA 12.8 ANTES dos demais pacotes:
+#   pip install torch torchvision --index-url https://download.pytorch.org/whl/cu128
+# (sem isso, no Windows o pip instala o torch CPU e o treino fica lento)
+#
+# Depois: pip install -r requirements.txt
+
+# === Modulo 1-3: Data prep / Treino / Deteccao (Visao Computacional) ===
+ultralytics>=8.3.0
+opencv-python>=4.9.0
+pillow>=10.0.0
+numpy>=1.26.0
+pyyaml>=6.0
+tqdm>=4.66.0
+
+# === Modulo 4-5: Motor STRIDE + Relatorio (LLM local) ===
+langchain>=0.3.0
+langchain-ollama>=0.2.0
+jinja2>=3.1.0
+markdown>=3.6
+xhtml2pdf>=0.2.16   # opcional: exportar relatorio em PDF (puro Python, sem dependencias de SO)
+
+# === Modulo 6: API + UI ===
+fastapi>=0.110.0
+uvicorn[standard]>=0.29.0
+python-multipart>=0.0.9
+pydantic>=2.6.0
+gradio>=4.44.0

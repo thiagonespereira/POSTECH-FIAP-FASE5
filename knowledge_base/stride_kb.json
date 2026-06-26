@@ -1,0 +1,768 @@
+{
+  "_meta": {
+    "description": "Base de conhecimento STRIDE por arquetipo de componente cloud. Para cada arquetipo lista-se o elemento DFD, as categorias STRIDE aplicaveis e, por categoria, uma lista de ameacas com: vulnerabilidade tipica, referencias (CWE + OWASP Top 10 2021 + doc oficial) e contramedidas. Consumido pelo motor STRIDE (modulo4_stride_engine).",
+    "stride_legend": {
+      "S": { "name": "Spoofing", "violates": "Autenticacao", "owasp": "A07:2021 Identification and Authentication Failures" },
+      "T": { "name": "Tampering", "violates": "Integridade", "owasp": "A08:2021 Software and Data Integrity Failures / A03 Injection" },
+      "R": { "name": "Repudiation", "violates": "Nao-repudio", "owasp": "A09:2021 Security Logging and Monitoring Failures" },
+      "I": { "name": "Information Disclosure", "violates": "Confidencialidade", "owasp": "A01 Broken Access Control / A02 Cryptographic Failures" },
+      "D": { "name": "Denial of Service", "violates": "Disponibilidade", "owasp": "A05 Security Misconfiguration / disponibilidade" },
+      "E": { "name": "Elevation of Privilege", "violates": "Autorizacao", "owasp": "A01:2021 Broken Access Control" }
+    },
+    "sources": [
+      "Microsoft - STRIDE / Threat Modeling (learn.microsoft.com)",
+      "OWASP Threat Modeling Cheat Sheet",
+      "OWASP Top 10 2021",
+      "OWASP Top 10 for LLM Applications",
+      "MITRE CWE",
+      "AWS Well-Architected Framework - Security Pillar",
+      "Azure / Google Cloud security documentation"
+    ]
+  },
+  "archetypes": {
+    "user_actor": {
+      "name": "Ator / Usuario externo",
+      "dfd_element": "external_entity",
+      "applicable_stride": ["S", "R"],
+      "description": "Pessoa ou cliente externo que interage com o sistema atraves de fronteiras de confianca.",
+      "threats": {
+        "S": [
+          {
+            "id": "user-S-1",
+            "threat": "Impersonacao do usuario por roubo de credenciais ou sequestro de sessao",
+            "vulnerability": "Autenticacao fraca, ausencia de MFA, tokens de sessao previsiveis ou sem expiracao",
+            "refs": { "cwe": ["CWE-287", "CWE-384"], "owasp": "A07:2021", "doc": "https://cheatsheetseries.owasp.org/cheatsheets/Authentication_Cheat_Sheet.html" },
+            "countermeasures": [
+              "Exigir MFA e politicas de senha forte",
+              "Usar OAuth 2.0 / OIDC com tokens de curta duracao e rotacao",
+              "Cookies de sessao com flags Secure, HttpOnly e SameSite; expiracao e invalidacao no logout"
+            ]
+          }
+        ],
+        "R": [
+          {
+            "id": "user-R-1",
+            "threat": "Usuario nega ter realizado uma acao (transacao, alteracao)",
+            "vulnerability": "Ausencia de trilha de auditoria associada a identidade autenticada",
+            "refs": { "cwe": ["CWE-778"], "owasp": "A09:2021", "doc": "https://cheatsheetseries.owasp.org/cheatsheets/Logging_Cheat_Sheet.html" },
+            "countermeasures": [
+              "Registrar acoes sensiveis com identidade, timestamp e correlacao de request",
+              "Logs imutaveis/append-only e assinaturas digitais quando aplicavel"
+            ]
+          }
+        ]
+      }
+    },
+    "external_service": {
+      "name": "Servico externo / Terceiro (SaaS)",
+      "dfd_element": "external_entity",
+      "applicable_stride": ["S", "R", "I"],
+      "description": "Integracao com servicos de terceiros que cruzam a fronteira de confianca da organizacao.",
+      "threats": {
+        "S": [
+          {
+            "id": "ext-S-1",
+            "threat": "Servico malicioso se passa por parceiro legitimo (confused deputy)",
+            "vulnerability": "Ausencia de validacao de identidade do parceiro / mTLS / verificacao de webhook",
+            "refs": { "cwe": ["CWE-290", "CWE-345"], "owasp": "A07:2021", "doc": "https://cheatsheetseries.owasp.org/cheatsheets/Threat_Modeling_Cheat_Sheet.html" },
+            "countermeasures": [
+              "mTLS ou chaves de API por parceiro com escopo minimo",
+              "Validar assinatura HMAC de webhooks e allowlist de origem"
+            ]
+          }
+        ],
+        "R": [
+          {
+            "id": "ext-R-1",
+            "threat": "Disputa sobre dados trocados com o terceiro",
+            "vulnerability": "Falta de logs correlacionados das chamadas externas",
+            "refs": { "cwe": ["CWE-778"], "owasp": "A09:2021", "doc": "https://cheatsheetseries.owasp.org/cheatsheets/Logging_Cheat_Sheet.html" },
+            "countermeasures": ["Registrar requests/responses (sem dados sensiveis) com correlation-id"]
+          }
+        ],
+        "I": [
+          {
+            "id": "ext-I-1",
+            "threat": "Vazamento de dados sensiveis para o terceiro alem do necessario",
+            "vulnerability": "Compartilhamento excessivo de dados; ausencia de minimizacao (LGPD/GDPR)",
+            "refs": { "cwe": ["CWE-200"], "owasp": "A01:2021", "doc": "https://gdpr-info.eu/art-5-gdpr/" },
+            "countermeasures": [
+              "Minimizar dados enviados (data minimization)",
+              "Contratos de processamento de dados (DPA) e criptografia em transito (TLS 1.2+)"
+            ]
+          }
+        ]
+      }
+    },
+    "identity": {
+      "name": "Gerenciamento de Identidade e Acesso (IAM)",
+      "dfd_element": "process",
+      "applicable_stride": ["S", "R", "E"],
+      "description": "Servico que autentica e autoriza identidades (IAM, Entra ID, Cloud IAM, roles).",
+      "threats": {
+        "S": [
+          {
+            "id": "iam-S-1",
+            "threat": "Uso de credenciais estaticas vazadas para se passar por uma identidade",
+            "vulnerability": "Chaves de acesso de longa duracao em codigo/repositorio; ausencia de MFA",
+            "refs": { "cwe": ["CWE-798", "CWE-522"], "owasp": "A07:2021", "doc": "https://docs.aws.amazon.com/IAM/latest/UserGuide/best-practices.html" },
+            "countermeasures": [
+              "Preferir credenciais temporarias (STS / Workload Identity) a chaves estaticas",
+              "Exigir MFA para usuarios e rotacao automatica de credenciais",
+              "Scanners de segredos no CI e bloqueio de commit de chaves"
+            ]
+          }
+        ],
+        "R": [
+          {
+            "id": "iam-R-1",
+            "threat": "Acao administrativa sem rastreabilidade de quem executou",
+            "vulnerability": "Trilha de auditoria desabilitada ou nao centralizada",
+            "refs": { "cwe": ["CWE-778"], "owasp": "A09:2021", "doc": "https://docs.aws.amazon.com/awscloudtrail/latest/userguide/best-practices-security.html" },
+            "countermeasures": [
+              "Habilitar CloudTrail / Activity Log em todas as regioes com validacao de integridade",
+              "Usar IAM Access Analyzer para detectar acesso indevido"
+            ]
+          }
+        ],
+        "E": [
+          {
+            "id": "iam-E-1",
+            "threat": "Escalonamento de privilegio ate admin a partir de identidade de baixo privilegio",
+            "vulnerability": "Permissoes perigosas (iam:CreatePolicyVersion, iam:PutRolePolicy, iam:PassRole) concedidas amplamente",
+            "refs": { "cwe": ["CWE-269", "CWE-266"], "owasp": "A01:2021", "doc": "https://docs.aws.amazon.com/IAM/latest/UserGuide/access_policies_boundaries.html" },
+            "countermeasures": [
+              "Aplicar least privilege e separar funcoes (SoD)",
+              "Permission boundaries e Service Control Policies (SCP) para negar acoes perigosas",
+              "Restringir iam:PassRole a roles especificas"
+            ]
+          }
+        ]
+      }
+    },
+    "compute": {
+      "name": "Computacao (VM / Container / Orquestracao)",
+      "dfd_element": "process",
+      "applicable_stride": ["S", "T", "R", "I", "D", "E"],
+      "description": "Instancias de VM, containers e orquestradores (EC2, VM, GCE, ECS/EKS/AKS/GKE).",
+      "threats": {
+        "S": [
+          {
+            "id": "compute-S-1",
+            "threat": "Roubo de credenciais da role da instancia via SSRF ao metadata service",
+            "vulnerability": "IMDSv1 habilitado; aplicacao vulneravel a SSRF",
+            "refs": { "cwe": ["CWE-918", "CWE-441"], "owasp": "A10:2021", "doc": "https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/configuring-instance-metadata-service.html" },
+            "countermeasures": [
+              "Exigir IMDSv2 e definir hop-limit = 1",
+              "Validar/allowlist de URLs em chamadas server-side; egress controlado"
+            ]
+          }
+        ],
+        "T": [
+          {
+            "id": "compute-T-1",
+            "threat": "Adulteracao de imagem de VM/container ou da cadeia de suprimentos",
+            "vulnerability": "Imagens sem assinatura/verificacao; pull de registries nao confiaveis",
+            "refs": { "cwe": ["CWE-494", "CWE-345"], "owasp": "A08:2021", "doc": "https://docs.aws.amazon.com/AmazonECR/latest/userguide/image-signing.html" },
+            "countermeasures": [
+              "Assinar e verificar imagens (cosign/Notation); usar imagens base imutaveis",
+              "Scan de vulnerabilidades de imagem e registries privados"
+            ]
+          }
+        ],
+        "R": [
+          {
+            "id": "compute-R-1",
+            "threat": "Atividade no host/container sem logs",
+            "vulnerability": "Ausencia de logging de SO/auditd e de logs de container centralizados",
+            "refs": { "cwe": ["CWE-778"], "owasp": "A09:2021", "doc": "https://docs.aws.amazon.com/AmazonCloudWatch/latest/logs/WhatIsCloudWatchLogs.html" },
+            "countermeasures": ["Encaminhar logs de host/container para repositorio central imutavel"]
+          }
+        ],
+        "I": [
+          {
+            "id": "compute-I-1",
+            "threat": "Exposicao de segredos presentes em user-data, variaveis de ambiente ou disco",
+            "vulnerability": "Segredos hardcoded em user-data/env; disco sem criptografia",
+            "refs": { "cwe": ["CWE-200", "CWE-312"], "owasp": "A02:2021", "doc": "https://docs.aws.amazon.com/secretsmanager/latest/userguide/intro.html" },
+            "countermeasures": [
+              "Usar Secrets Manager / Parameter Store / Key Vault em vez de user-data",
+              "Criptografia de disco (EBS/Managed Disk) com KMS"
+            ]
+          }
+        ],
+        "D": [
+          {
+            "id": "compute-D-1",
+            "threat": "Exaustao de recursos (CPU/memoria/rede) deixando o servico indisponivel",
+            "vulnerability": "Ausencia de auto-scaling, limites de recurso e protecao de borda",
+            "refs": { "cwe": ["CWE-400", "CWE-770"], "owasp": "A05:2021", "doc": "https://docs.aws.amazon.com/autoscaling/ec2/userguide/what-is-amazon-ec2-auto-scaling.html" },
+            "countermeasures": [
+              "Auto-scaling e limites de recurso (requests/limits no Kubernetes)",
+              "WAF/Shield e rate limiting na borda"
+            ]
+          }
+        ],
+        "E": [
+          {
+            "id": "compute-E-1",
+            "threat": "Container escape ou abuso de RBAC para obter controle do cluster/host",
+            "vulnerability": "Containers privilegiados, RBAC permissivo, pod security desabilitado",
+            "refs": { "cwe": ["CWE-269", "CWE-250"], "owasp": "A01:2021", "doc": "https://kubernetes.io/docs/concepts/security/pod-security-standards/" },
+            "countermeasures": [
+              "Pod Security Standards (restricted), nao rodar como root, dropar capabilities",
+              "RBAC minimo; IRSA/Workload Identity por pod; isolar IMDS dos pods"
+            ]
+          }
+        ]
+      }
+    },
+    "serverless": {
+      "name": "Serverless / PaaS (Functions, App Service, Cloud Run)",
+      "dfd_element": "process",
+      "applicable_stride": ["S", "T", "R", "I", "D", "E"],
+      "description": "Funcoes e apps gerenciados (Lambda, Azure Functions/App Service, Cloud Functions/Run, Logic Apps).",
+      "threats": {
+        "S": [
+          {
+            "id": "srvless-S-1",
+            "threat": "Invocacao nao autenticada da funcao/endpoint",
+            "vulnerability": "Trigger HTTP publico sem autenticacao/autorizacao",
+            "refs": { "cwe": ["CWE-306"], "owasp": "A07:2021", "doc": "https://docs.aws.amazon.com/lambda/latest/dg/security-iam.html" },
+            "countermeasures": ["Exigir autenticacao (IAM, JWT, API key) e validar claims/escopos"]
+          }
+        ],
+        "T": [
+          {
+            "id": "srvless-T-1",
+            "threat": "Injecao a partir de payload de evento nao confiavel",
+            "vulnerability": "Confianca em dados de evento sem validacao",
+            "refs": { "cwe": ["CWE-20", "CWE-94"], "owasp": "A03:2021", "doc": "https://owasp.org/www-project-serverless-top-10/" },
+            "countermeasures": ["Validar/sanitizar todo input de evento; usar parametros/consultas seguras"]
+          }
+        ],
+        "R": [
+          {
+            "id": "srvless-R-1",
+            "threat": "Falta de rastreio das invocacoes",
+            "vulnerability": "Logging/tracing desabilitado",
+            "refs": { "cwe": ["CWE-778"], "owasp": "A09:2021", "doc": "https://docs.aws.amazon.com/lambda/latest/dg/monitoring-functions.html" },
+            "countermeasures": ["Habilitar logs e tracing distribuido (X-Ray/App Insights) com correlation-id"]
+          }
+        ],
+        "I": [
+          {
+            "id": "srvless-I-1",
+            "threat": "Vazamento de segredos em variaveis de ambiente da funcao",
+            "vulnerability": "Segredos em texto claro nas env vars; sem criptografia/KMS",
+            "refs": { "cwe": ["CWE-200", "CWE-798"], "owasp": "A02:2021", "doc": "https://docs.aws.amazon.com/lambda/latest/dg/configuration-envvars-encryption.html" },
+            "countermeasures": ["Buscar segredos em runtime (Secrets Manager/Key Vault); criptografar env vars com KMS"]
+          }
+        ],
+        "D": [
+          {
+            "id": "srvless-D-1",
+            "threat": "Esgotamento de concorrencia / custo descontrolado (denial of wallet)",
+            "vulnerability": "Sem limites de concorrencia, timeout ou throttling",
+            "refs": { "cwe": ["CWE-770", "CWE-400"], "owasp": "A05:2021", "doc": "https://docs.aws.amazon.com/lambda/latest/dg/configuration-concurrency.html" },
+            "countermeasures": ["Reserved/Max concurrency, timeouts curtos, rate limiting no gateway, alarmes de custo"]
+          }
+        ],
+        "E": [
+          {
+            "id": "srvless-E-1",
+            "threat": "Role de execucao com privilegios excessivos abusada apos comprometimento",
+            "vulnerability": "Execution role com permissoes amplas (ex.: *:*)",
+            "refs": { "cwe": ["CWE-269"], "owasp": "A01:2021", "doc": "https://docs.aws.amazon.com/lambda/latest/dg/lambda-permissions.html" },
+            "countermeasures": ["Least privilege na execution role; uma role por funcao"]
+          }
+        ]
+      }
+    },
+    "api_gateway": {
+      "name": "API Gateway / API Management",
+      "dfd_element": "process",
+      "applicable_stride": ["S", "T", "R", "I", "D", "E"],
+      "description": "Ponto de entrada de APIs (API Gateway, Azure API Management).",
+      "threats": {
+        "S": [
+          {
+            "id": "apigw-S-1",
+            "threat": "Acesso a endpoints sem autenticacao adequada",
+            "vulnerability": "Ausencia de authorizer/JWT; chaves de API tratadas como autenticacao",
+            "refs": { "cwe": ["CWE-287", "CWE-306"], "owasp": "A07:2021", "doc": "https://docs.aws.amazon.com/apigateway/latest/developerguide/apigateway-control-access-to-api.html" },
+            "countermeasures": ["Authorizers (JWT/OIDC/Lambda), mTLS para B2B; API key apenas para identificacao/quota"]
+          }
+        ],
+        "T": [
+          {
+            "id": "apigw-T-1",
+            "threat": "Injecao ou manipulacao de requests repassados ao backend",
+            "vulnerability": "Falta de validacao de schema/payload na borda",
+            "refs": { "cwe": ["CWE-20"], "owasp": "A03:2021", "doc": "https://docs.aws.amazon.com/apigateway/latest/developerguide/api-gateway-method-request-validation.html" },
+            "countermeasures": ["Validacao de request (schema), WAF, limites de tamanho de payload"]
+          }
+        ],
+        "R": [
+          {
+            "id": "apigw-R-1",
+            "threat": "Chamadas de API sem trilha de auditoria",
+            "vulnerability": "Access/execution logging desabilitado",
+            "refs": { "cwe": ["CWE-778"], "owasp": "A09:2021", "doc": "https://docs.aws.amazon.com/apigateway/latest/developerguide/set-up-logging.html" },
+            "countermeasures": ["Habilitar access logs e execution logs com correlation-id"]
+          }
+        ],
+        "I": [
+          {
+            "id": "apigw-I-1",
+            "threat": "Exposicao excessiva de dados na resposta / CORS permissivo",
+            "vulnerability": "CORS '*'; respostas verbosas com dados sensiveis ou stack traces",
+            "refs": { "cwe": ["CWE-942", "CWE-200"], "owasp": "A05:2021", "doc": "https://cheatsheetseries.owasp.org/cheatsheets/REST_Security_Cheat_Sheet.html" },
+            "countermeasures": ["CORS restrito por origem; filtrar campos; mensagens de erro genericas; TLS obrigatorio"]
+          }
+        ],
+        "D": [
+          {
+            "id": "apigw-D-1",
+            "threat": "Flood de requisicoes derruba a API e o backend",
+            "vulnerability": "Sem throttling/quota por cliente",
+            "refs": { "cwe": ["CWE-770"], "owasp": "A05:2021", "doc": "https://docs.aws.amazon.com/apigateway/latest/developerguide/api-gateway-request-throttling.html" },
+            "countermeasures": ["Throttling e usage plans por chave; WAF rate-based rules; caching"]
+          }
+        ],
+        "E": [
+          {
+            "id": "apigw-E-1",
+            "threat": "Broken object level authorization (BOLA/IDOR) permite acessar recursos de outros",
+            "vulnerability": "Autorizacao por objeto nao verificada no backend",
+            "refs": { "cwe": ["CWE-639", "CWE-285"], "owasp": "A01:2021", "doc": "https://owasp.org/API-Security/editions/2023/en/0xa1-broken-object-level-authorization/" },
+            "countermeasures": ["Verificar ownership/escopo por requisicao; testes de autorizacao por objeto"]
+          }
+        ]
+      }
+    },
+    "web_app": {
+      "name": "Aplicacao Web / Portal",
+      "dfd_element": "process",
+      "applicable_stride": ["S", "T", "R", "I", "D", "E"],
+      "description": "Aplicacoes web e portais expostos a usuarios (ex.: developer portal).",
+      "threats": {
+        "S": [
+          { "id": "web-S-1", "threat": "Sequestro de sessao / credential stuffing", "vulnerability": "Sessao insegura, sem MFA, sem protecao contra brute force", "refs": { "cwe": ["CWE-384", "CWE-307"], "owasp": "A07:2021", "doc": "https://cheatsheetseries.owasp.org/cheatsheets/Session_Management_Cheat_Sheet.html" }, "countermeasures": ["MFA, lockout/backoff, cookies Secure/HttpOnly/SameSite"] }
+        ],
+        "T": [
+          { "id": "web-T-1", "threat": "XSS/CSRF/Injection alteram dados ou comportamento", "vulnerability": "Saida nao escapada, ausencia de tokens CSRF, input nao validado", "refs": { "cwe": ["CWE-79", "CWE-352", "CWE-89"], "owasp": "A03:2021", "doc": "https://cheatsheetseries.owasp.org/cheatsheets/Cross_Site_Scripting_Prevention_Cheat_Sheet.html" }, "countermeasures": ["Output encoding, CSP, tokens anti-CSRF, queries parametrizadas"] }
+        ],
+        "R": [
+          { "id": "web-R-1", "threat": "Acoes do usuario sem registro auditavel", "vulnerability": "Logging insuficiente de eventos de seguranca", "refs": { "cwe": ["CWE-778"], "owasp": "A09:2021", "doc": "https://cheatsheetseries.owasp.org/cheatsheets/Logging_Cheat_Sheet.html" }, "countermeasures": ["Logar autenticacao, alteracoes e acessos sensiveis"] }
+        ],
+        "I": [
+          { "id": "web-I-1", "threat": "Exposicao de dados sensiveis ou de configuracao", "vulnerability": "Diretorios/arquivos expostos, headers verbosos, sem TLS", "refs": { "cwe": ["CWE-200"], "owasp": "A02:2021", "doc": "https://cheatsheetseries.owasp.org/cheatsheets/Transport_Layer_Security_Cheat_Sheet.html" }, "countermeasures": ["TLS 1.2+, security headers (HSTS), remover paginas/arquivos de debug"] }
+        ],
+        "D": [
+          { "id": "web-D-1", "threat": "DoS na camada de aplicacao", "vulnerability": "Endpoints custosos sem limites", "refs": { "cwe": ["CWE-770"], "owasp": "A05:2021", "doc": "https://cheatsheetseries.owasp.org/cheatsheets/Denial_of_Service_Cheat_Sheet.html" }, "countermeasures": ["Rate limiting, WAF, paginacao e limites de payload"] }
+        ],
+        "E": [
+          { "id": "web-E-1", "threat": "Broken access control entre perfis de usuario", "vulnerability": "Autorizacao baseada apenas no cliente / falta de checagem server-side", "refs": { "cwe": ["CWE-285", "CWE-862"], "owasp": "A01:2021", "doc": "https://cheatsheetseries.owasp.org/cheatsheets/Authorization_Cheat_Sheet.html" }, "countermeasures": ["RBAC/ABAC server-side; deny by default"] }
+        ]
+      }
+    },
+    "waf": {
+      "name": "Web Application Firewall (WAF)",
+      "dfd_element": "process",
+      "applicable_stride": ["S", "T", "D"],
+      "description": "Controle de seguranca de borda que inspeciona trafego HTTP(S).",
+      "threats": {
+        "S": [
+          { "id": "waf-S-1", "threat": "Bypass do WAF acessando a origem diretamente", "vulnerability": "Origem com IP publico nao restrito ao WAF/CDN", "refs": { "cwe": ["CWE-693"], "owasp": "A05:2021", "doc": "https://docs.aws.amazon.com/waf/latest/developerguide/web-acl.html" }, "countermeasures": ["Restringir origem para aceitar apenas trafego do WAF/CDN (header secreto, IP allowlist)"] }
+        ],
+        "T": [
+          { "id": "waf-T-1", "threat": "Regras insuficientes deixam passar injection/XSS", "vulnerability": "Ausencia de managed rule groups atualizados", "refs": { "cwe": ["CWE-20"], "owasp": "A03:2021", "doc": "https://docs.aws.amazon.com/waf/latest/developerguide/aws-managed-rule-groups.html" }, "countermeasures": ["Managed rules (OWASP/Core), tuning de falso-positivo, modo de bloqueio"] }
+        ],
+        "D": [
+          { "id": "waf-D-1", "threat": "Ataques volumetricos / camada 7", "vulnerability": "Sem rate-based rules ou protecao DDoS", "refs": { "cwe": ["CWE-770"], "owasp": "A05:2021", "doc": "https://docs.aws.amazon.com/waf/latest/developerguide/waf-rule-statement-type-rate-based.html" }, "countermeasures": ["Rate-based rules, integracao com Shield/DDoS Protection"] }
+        ]
+      }
+    },
+    "object_storage": {
+      "name": "Object Storage (S3 / Blob / Cloud Storage)",
+      "dfd_element": "data_store",
+      "applicable_stride": ["T", "I", "D"],
+      "description": "Armazenamento de objetos (Amazon S3, Azure Storage, Google Cloud Storage).",
+      "threats": {
+        "I": [
+          {
+            "id": "objstore-I-1",
+            "threat": "Bucket/container publico expoe dados sensiveis",
+            "vulnerability": "Block Public Access desativado; ACL/policy permissiva",
+            "refs": { "cwe": ["CWE-732", "CWE-200"], "owasp": "A01:2021", "doc": "https://docs.aws.amazon.com/AmazonS3/latest/userguide/access-control-block-public-access.html" },
+            "countermeasures": [
+              "Bloquear acesso publico na conta e no bucket",
+              "Least privilege em bucket/IAM policies; VPC/Private Endpoints",
+              "Criptografia em repouso (SSE-KMS) e TLS obrigatorio (aws:SecureTransport)"
+            ]
+          }
+        ],
+        "T": [
+          {
+            "id": "objstore-T-1",
+            "threat": "Alteracao ou exclusao nao autorizada de objetos",
+            "vulnerability": "Sem versionamento/Object Lock; permissoes de escrita amplas",
+            "refs": { "cwe": ["CWE-732", "CWE-353"], "owasp": "A08:2021", "doc": "https://docs.aws.amazon.com/AmazonS3/latest/userguide/object-lock.html" },
+            "countermeasures": ["Versionamento + Object Lock/immutability (WORM); MFA Delete; logs de acesso"]
+          }
+        ],
+        "D": [
+          {
+            "id": "objstore-D-1",
+            "threat": "Exclusao em massa ou ransomware de dados",
+            "vulnerability": "Ausencia de backup/replicacao e de protecao contra delete",
+            "refs": { "cwe": ["CWE-404"], "owasp": "A05:2021", "doc": "https://docs.aws.amazon.com/AmazonS3/latest/userguide/replication.html" },
+            "countermeasures": ["Versionamento, replicacao cross-region, backups isolados, lifecycle controlado"]
+          }
+        ]
+      }
+    },
+    "file_storage": {
+      "name": "File Storage (EFS / NFS / File Shares)",
+      "dfd_element": "data_store",
+      "applicable_stride": ["T", "I", "D"],
+      "description": "Sistemas de arquivos compartilhados em rede.",
+      "threats": {
+        "I": [
+          { "id": "file-I-1", "threat": "Acesso indevido ao share por rede aberta", "vulnerability": "Mount targets acessiveis amplamente; sem criptografia", "refs": { "cwe": ["CWE-200", "CWE-732"], "owasp": "A01:2021", "doc": "https://docs.aws.amazon.com/efs/latest/ug/security-considerations.html" }, "countermeasures": ["Security groups restritos, IAM/POSIX permissions, criptografia em repouso e em transito"] }
+        ],
+        "T": [
+          { "id": "file-T-1", "threat": "Modificacao indevida de arquivos compartilhados", "vulnerability": "Permissoes de escrita amplas", "refs": { "cwe": ["CWE-732"], "owasp": "A08:2021", "doc": "https://docs.aws.amazon.com/efs/latest/ug/accessing-fs.html" }, "countermeasures": ["Access points com POSIX, least privilege, backups"] }
+        ],
+        "D": [
+          { "id": "file-D-1", "threat": "Esgotamento de throughput/capacidade", "vulnerability": "Sem limites/monitoramento", "refs": { "cwe": ["CWE-400"], "owasp": "A05:2021", "doc": "https://docs.aws.amazon.com/efs/latest/ug/performance.html" }, "countermeasures": ["Monitorar metricas, modos de throughput, alarmes"] }
+        ]
+      }
+    },
+    "block_storage": {
+      "name": "Block Storage (EBS / Managed Disks)",
+      "dfd_element": "data_store",
+      "applicable_stride": ["T", "I", "D"],
+      "description": "Volumes de bloco anexados a instancias.",
+      "threats": {
+        "I": [
+          { "id": "block-I-1", "threat": "Leitura de dados via snapshot exposto ou volume nao criptografado", "vulnerability": "Snapshot compartilhado publicamente; volume sem criptografia", "refs": { "cwe": ["CWE-200", "CWE-311"], "owasp": "A02:2021", "doc": "https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/EBSEncryption.html" }, "countermeasures": ["Criptografia por padrao (KMS), snapshots privados, controle de compartilhamento"] }
+        ],
+        "T": [
+          { "id": "block-T-1", "threat": "Adulteracao de dados em disco", "vulnerability": "Acesso indevido a instancia/volume", "refs": { "cwe": ["CWE-732"], "owasp": "A08:2021", "doc": "https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/ebs-security.html" }, "countermeasures": ["Least privilege em ec2/ebs, snapshots/backups, integridade de host"] }
+        ],
+        "D": [
+          { "id": "block-D-1", "threat": "Perda de volume sem backup", "vulnerability": "Sem snapshots/backup automatizado", "refs": { "cwe": ["CWE-404"], "owasp": "A05:2021", "doc": "https://docs.aws.amazon.com/aws-backup/latest/devguide/whatisbackup.html" }, "countermeasures": ["Snapshots automatizados e testes de restore"] }
+        ]
+      }
+    },
+    "backup": {
+      "name": "Backup",
+      "dfd_element": "data_store",
+      "applicable_stride": ["T", "I", "D"],
+      "description": "Servico de backup e recuperacao.",
+      "threats": {
+        "I": [
+          { "id": "backup-I-1", "threat": "Backups acessiveis expoem dados de producao", "vulnerability": "Vault sem criptografia / acesso amplo", "refs": { "cwe": ["CWE-200"], "owasp": "A02:2021", "doc": "https://docs.aws.amazon.com/aws-backup/latest/devguide/encryption.html" }, "countermeasures": ["Criptografia do vault (KMS), least privilege, conta isolada"] }
+        ],
+        "T": [
+          { "id": "backup-T-1", "threat": "Adulteracao/exclusao de backups (anti-ransomware)", "vulnerability": "Backups sem imutabilidade", "refs": { "cwe": ["CWE-353"], "owasp": "A08:2021", "doc": "https://docs.aws.amazon.com/aws-backup/latest/devguide/vault-lock.html" }, "countermeasures": ["Vault Lock (WORM), acesso segregado, MFA para delete"] }
+        ],
+        "D": [
+          { "id": "backup-D-1", "threat": "Indisponibilidade por backup invalido", "vulnerability": "Restore nunca testado", "refs": { "cwe": ["CWE-404"], "owasp": "A05:2021", "doc": "https://docs.aws.amazon.com/aws-backup/latest/devguide/restoring-a-backup.html" }, "countermeasures": ["Testes periodicos de restore, RTO/RPO definidos, copia cross-region"] }
+        ]
+      }
+    },
+    "relational_db": {
+      "name": "Banco de Dados Relacional (RDS / Azure SQL / Cloud SQL)",
+      "dfd_element": "data_store",
+      "applicable_stride": ["S", "T", "I", "D", "E"],
+      "description": "Bancos relacionais gerenciados.",
+      "threats": {
+        "S": [
+          { "id": "rdb-S-1", "threat": "Acesso ao banco com credenciais estaticas/compartilhadas", "vulnerability": "Usuario unico com senha fixa; sem autenticacao IAM", "refs": { "cwe": ["CWE-287", "CWE-798"], "owasp": "A07:2021", "doc": "https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/UsingWithRDS.IAMDBAuth.html" }, "countermeasures": ["Autenticacao via IAM/Entra; credenciais por servico em Secrets Manager com rotacao"] }
+        ],
+        "I": [
+          { "id": "rdb-I-1", "threat": "Banco acessivel publicamente expoe dados", "vulnerability": "Instancia com IP publico; sem criptografia", "refs": { "cwe": ["CWE-200", "CWE-311"], "owasp": "A02:2021", "doc": "https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/Overview.RDSSecurityGroups.html" }, "countermeasures": ["Sem acesso publico; subnets privadas/SG restritos; TLS; criptografia em repouso (KMS)"] }
+        ],
+        "T": [
+          { "id": "rdb-T-1", "threat": "SQL Injection altera/adultera dados", "vulnerability": "Queries concatenadas sem parametrizacao", "refs": { "cwe": ["CWE-89"], "owasp": "A03:2021", "doc": "https://cheatsheetseries.owasp.org/cheatsheets/SQL_Injection_Prevention_Cheat_Sheet.html" }, "countermeasures": ["Prepared statements/ORM, least privilege do usuario de app, validacao de input"] }
+        ],
+        "D": [
+          { "id": "rdb-D-1", "threat": "Exaustao de conexoes/recursos derruba o banco", "vulnerability": "Sem pool/limites; ponto unico de falha", "refs": { "cwe": ["CWE-400"], "owasp": "A05:2021", "doc": "https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/Concepts.MultiAZ.html" }, "countermeasures": ["Connection pooling/proxy, Multi-AZ, read replicas, limites de conexao"] }
+        ],
+        "E": [
+          { "id": "rdb-E-1", "threat": "Usuario de aplicacao com privilegios de admin", "vulnerability": "GRANT excessivo (DROP/ALTER) ao usuario de app", "refs": { "cwe": ["CWE-269"], "owasp": "A01:2021", "doc": "https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/UsingWithRDS.MasterAccounts.html" }, "countermeasures": ["Least privilege a nivel de banco; separar contas de admin e de aplicacao"] }
+        ]
+      }
+    },
+    "nosql_db": {
+      "name": "Banco NoSQL (DynamoDB / Cosmos DB)",
+      "dfd_element": "data_store",
+      "applicable_stride": ["T", "I", "D", "E"],
+      "description": "Bancos NoSQL gerenciados.",
+      "threats": {
+        "I": [
+          { "id": "nosql-I-1", "threat": "Acesso amplo a tabelas/itens expoe dados", "vulnerability": "IAM policy sem condicao de escopo (item/atributo)", "refs": { "cwe": ["CWE-200", "CWE-732"], "owasp": "A01:2021", "doc": "https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/specifying-conditions.html" }, "countermeasures": ["Fine-grained access control (LeadingKeys), criptografia (KMS), VPC endpoints"] }
+        ],
+        "T": [
+          { "id": "nosql-T-1", "threat": "NoSQL injection / escrita indevida", "vulnerability": "Input nao validado em filtros/expressoes", "refs": { "cwe": ["CWE-943"], "owasp": "A03:2021", "doc": "https://cheatsheetseries.owasp.org/cheatsheets/Injection_Prevention_Cheat_Sheet.html" }, "countermeasures": ["Expressoes parametrizadas, validacao de input, least privilege"] }
+        ],
+        "D": [
+          { "id": "nosql-D-1", "threat": "Throttling/esgotamento de capacidade", "vulnerability": "Sem auto-scaling/limites de capacidade", "refs": { "cwe": ["CWE-400"], "owasp": "A05:2021", "doc": "https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/AutoScaling.html" }, "countermeasures": ["Auto scaling/on-demand, backoff, caching (DAX)"] }
+        ],
+        "E": [
+          { "id": "nosql-E-1", "threat": "Permissoes amplas permitem alterar configuracao/tabelas", "vulnerability": "Acoes de admin concedidas a app", "refs": { "cwe": ["CWE-269"], "owasp": "A01:2021", "doc": "https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/security-iam.html" }, "countermeasures": ["Separar permissoes de dados e de controle; least privilege"] }
+        ]
+      }
+    },
+    "data_analytics": {
+      "name": "Analytics / Data Warehouse / ETL",
+      "dfd_element": "data_store",
+      "applicable_stride": ["T", "I", "D", "E"],
+      "description": "Plataformas de analytics e ETL (Redshift, BigQuery, Synapse, Databricks, Data Factory, Solr).",
+      "threats": {
+        "I": [
+          { "id": "analytics-I-1", "threat": "Exposicao de grandes volumes de dados sensiveis/PII", "vulnerability": "Acesso amplo a datasets; sem mascaramento; cluster publico", "refs": { "cwe": ["CWE-200"], "owasp": "A01:2021", "doc": "https://docs.aws.amazon.com/redshift/latest/mgmt/security.html" }, "countermeasures": ["Column/row-level security, masking, criptografia, acesso privado, governanca de dados"] }
+        ],
+        "T": [
+          { "id": "analytics-T-1", "threat": "Adulteracao de pipelines/dados de ingestao", "vulnerability": "Pipeline sem validacao/integridade da fonte", "refs": { "cwe": ["CWE-345"], "owasp": "A08:2021", "doc": "https://cheatsheetseries.owasp.org/cheatsheets/Threat_Modeling_Cheat_Sheet.html" }, "countermeasures": ["Validacao/checagem de integridade na ingestao, controle de acesso a pipelines"] }
+        ],
+        "D": [
+          { "id": "analytics-D-1", "threat": "Queries pesadas degradam o servico", "vulnerability": "Sem limites/quotas por usuario", "refs": { "cwe": ["CWE-400"], "owasp": "A05:2021", "doc": "https://docs.aws.amazon.com/redshift/latest/dg/cm-c-wlm-query-monitoring-rules.html" }, "countermeasures": ["Workload management, quotas, timeouts de query"] }
+        ],
+        "E": [
+          { "id": "analytics-E-1", "threat": "Acesso cruzado entre workspaces/projetos", "vulnerability": "Isolamento/RBAC insuficiente", "refs": { "cwe": ["CWE-285"], "owasp": "A01:2021", "doc": "https://learn.microsoft.com/azure/databricks/security/" }, "countermeasures": ["Isolar workspaces, RBAC granular, unity catalog/governanca"] }
+        ]
+      }
+    },
+    "cache": {
+      "name": "Cache em memoria (ElastiCache / Redis / Memcached)",
+      "dfd_element": "data_store",
+      "applicable_stride": ["T", "I", "D"],
+      "description": "Cache distribuido em memoria.",
+      "threats": {
+        "I": [
+          { "id": "cache-I-1", "threat": "Leitura indevida do cache (dados sensiveis em memoria)", "vulnerability": "Sem AUTH/TLS; acesso de rede aberto", "refs": { "cwe": ["CWE-306", "CWE-319"], "owasp": "A02:2021", "doc": "https://docs.aws.amazon.com/AmazonElastiCache/latest/red-ug/encryption.html" }, "countermeasures": ["AUTH/RBAC do Redis, TLS, encryption at-rest, subnets privadas/SG"] }
+        ],
+        "T": [
+          { "id": "cache-T-1", "threat": "Cache poisoning altera respostas", "vulnerability": "Chaves/entradas nao validadas", "refs": { "cwe": ["CWE-345"], "owasp": "A08:2021", "doc": "https://cheatsheetseries.owasp.org/cheatsheets/Web_Cache_Deception_Cheat_Sheet.html" }, "countermeasures": ["Validar/normalizar chaves, TTL adequado, isolar por tenant"] }
+        ],
+        "D": [
+          { "id": "cache-D-1", "threat": "Eviction/flush ou sobrecarga derruba a camada de cache", "vulnerability": "Sem limites de memoria/HA", "refs": { "cwe": ["CWE-400"], "owasp": "A05:2021", "doc": "https://docs.aws.amazon.com/AmazonElastiCache/latest/red-ug/Replication.html" }, "countermeasures": ["Replicacao/failover, limites de memoria e politicas de eviction"] }
+        ]
+      }
+    },
+    "messaging": {
+      "name": "Mensageria (SQS / SNS / Event Hubs / Pub-Sub)",
+      "dfd_element": "data_flow",
+      "applicable_stride": ["T", "I", "D"],
+      "description": "Filas, topicos e barramentos de eventos.",
+      "threats": {
+        "I": [
+          { "id": "msg-I-1", "threat": "Leitura/subscricao indevida de mensagens", "vulnerability": "Policy de topico/fila permissiva; sem criptografia", "refs": { "cwe": ["CWE-732", "CWE-311"], "owasp": "A01:2021", "doc": "https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/sqs-security-best-practices.html" }, "countermeasures": ["Resource policies restritas, criptografia (SSE-KMS), TLS, VPC endpoints"] }
+        ],
+        "T": [
+          { "id": "msg-T-1", "threat": "Injecao/adulteracao de mensagens por produtor nao autorizado", "vulnerability": "Sem autenticacao/integridade do produtor", "refs": { "cwe": ["CWE-345"], "owasp": "A08:2021", "doc": "https://docs.aws.amazon.com/sns/latest/dg/sns-security-best-practices.html" }, "countermeasures": ["Least privilege para publish, validacao de schema, assinatura de mensagem"] }
+        ],
+        "D": [
+          { "id": "msg-D-1", "threat": "Flood de mensagens / poison messages travam consumidores", "vulnerability": "Sem DLQ, sem limites de taxa", "refs": { "cwe": ["CWE-770"], "owasp": "A05:2021", "doc": "https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/sqs-dead-letter-queues.html" }, "countermeasures": ["Dead-letter queues, limites de redrive, throttling de producao"] }
+        ]
+      }
+    },
+    "email": {
+      "name": "Servico de Email (SES)",
+      "dfd_element": "data_flow",
+      "applicable_stride": ["S", "T", "I", "D"],
+      "description": "Envio/recebimento de email transacional.",
+      "threats": {
+        "S": [
+          { "id": "email-S-1", "threat": "Spoofing de dominio / phishing", "vulnerability": "Sem SPF/DKIM/DMARC", "refs": { "cwe": ["CWE-290"], "owasp": "A07:2021", "doc": "https://docs.aws.amazon.com/ses/latest/dg/email-authentication-methods.html" }, "countermeasures": ["Configurar SPF, DKIM e DMARC; dominios verificados"] }
+        ],
+        "I": [
+          { "id": "email-I-1", "threat": "Exposicao de dados sensiveis em email", "vulnerability": "Conteudo sem criptografia/minimizacao", "refs": { "cwe": ["CWE-200"], "owasp": "A02:2021", "doc": "https://docs.aws.amazon.com/ses/latest/dg/security.html" }, "countermeasures": ["TLS obrigatorio, minimizar PII, evitar dados sensiveis no corpo"] }
+        ],
+        "D": [
+          { "id": "email-D-1", "threat": "Abuso da conta para spam / bloqueio de reputacao", "vulnerability": "Sem limites/monitoramento de bounce e reclamacao", "refs": { "cwe": ["CWE-770"], "owasp": "A05:2021", "doc": "https://docs.aws.amazon.com/ses/latest/dg/monitor-sending-activity.html" }, "countermeasures": ["Limites de envio, monitorar bounce/complaint, least privilege para SendEmail"] }
+        ]
+      }
+    },
+    "load_balancer": {
+      "name": "Load Balancer (ELB/ALB/NLB / Azure LB / Cloud LB)",
+      "dfd_element": "data_flow",
+      "applicable_stride": ["T", "I", "D"],
+      "description": "Balanceadores de carga e ponto de terminacao TLS.",
+      "threats": {
+        "I": [
+          { "id": "lb-I-1", "threat": "Trafego em texto claro / TLS fraco interceptavel", "vulnerability": "Listener HTTP, ciphers/protocolos obsoletos", "refs": { "cwe": ["CWE-319", "CWE-326"], "owasp": "A02:2021", "doc": "https://docs.aws.amazon.com/elasticloadbalancing/latest/application/create-https-listener.html" }, "countermeasures": ["HTTPS only, security policy TLS 1.2+/1.3, redirect HTTP->HTTPS"] }
+        ],
+        "T": [
+          { "id": "lb-T-1", "threat": "Adulteracao/sequestro de sessao por headers nao confiaveis", "vulnerability": "Confianca em X-Forwarded-* sem sanitizacao", "refs": { "cwe": ["CWE-345"], "owasp": "A08:2021", "doc": "https://docs.aws.amazon.com/elasticloadbalancing/latest/application/x-forwarded-headers.html" }, "countermeasures": ["Sanitizar/normalizar headers de proxy, validar origem"] }
+        ],
+        "D": [
+          { "id": "lb-D-1", "threat": "DDoS na camada de transporte/aplicacao", "vulnerability": "Sem protecao DDoS/WAF associada", "refs": { "cwe": ["CWE-770"], "owasp": "A05:2021", "doc": "https://docs.aws.amazon.com/waf/latest/developerguide/ddos-overview.html" }, "countermeasures": ["Shield/DDoS Protection, WAF, cross-zone e health checks"] }
+        ]
+      }
+    },
+    "cdn": {
+      "name": "CDN (CloudFront)",
+      "dfd_element": "data_flow",
+      "applicable_stride": ["T", "I", "D"],
+      "description": "Rede de distribuicao de conteudo na borda.",
+      "threats": {
+        "I": [
+          { "id": "cdn-I-1", "threat": "Cache de conteudo sensivel servido a usuarios errados", "vulnerability": "Politica de cache que ignora cabecalhos de autorizacao", "refs": { "cwe": ["CWE-525", "CWE-200"], "owasp": "A02:2021", "doc": "https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/Expiration.html" }, "countermeasures": ["Nao cachear respostas privadas, cache keys corretas, signed URLs/cookies"] }
+        ],
+        "T": [
+          { "id": "cdn-T-1", "threat": "Acesso direto a origem ignorando a CDN", "vulnerability": "Origem publica sem restricao", "refs": { "cwe": ["CWE-693"], "owasp": "A05:2021", "doc": "https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/private-content-restricting-access-to-origin.html" }, "countermeasures": ["OAC/OAI, header secreto origem, restringir acesso a origem"] }
+        ],
+        "D": [
+          { "id": "cdn-D-1", "threat": "DDoS volumetrico", "vulnerability": "Sem WAF/rate limit na borda", "refs": { "cwe": ["CWE-770"], "owasp": "A05:2021", "doc": "https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/distribution-web-aws-shield.html" }, "countermeasures": ["WAF + Shield na distribuicao, TLS 1.2+, rate limiting"] }
+        ]
+      }
+    },
+    "dns": {
+      "name": "DNS (Route 53)",
+      "dfd_element": "data_flow",
+      "applicable_stride": ["T", "I", "D"],
+      "description": "Resolucao de nomes e zonas hospedadas.",
+      "threats": {
+        "T": [
+          { "id": "dns-T-1", "threat": "Sequestro de DNS / subdominio orfao (subdomain takeover)", "vulnerability": "Registros apontando para recursos desprovisionados; sem DNSSEC", "refs": { "cwe": ["CWE-350", "CWE-345"], "owasp": "A05:2021", "doc": "https://docs.aws.amazon.com/Route53/latest/DeveloperGuide/dns-configuring-dnssec.html" }, "countermeasures": ["DNSSEC, limpeza de registros orfaos, controle de quem altera zonas"] }
+        ],
+        "I": [
+          { "id": "dns-I-1", "threat": "Enumeracao de zona expoe topologia interna", "vulnerability": "Zona interna exposta publicamente", "refs": { "cwe": ["CWE-200"], "owasp": "A01:2021", "doc": "https://docs.aws.amazon.com/Route53/latest/DeveloperGuide/hosted-zone-private.html" }, "countermeasures": ["Private hosted zones para recursos internos"] }
+        ],
+        "D": [
+          { "id": "dns-D-1", "threat": "DDoS contra o DNS derruba resolucao", "vulnerability": "Provedor unico sem protecao", "refs": { "cwe": ["CWE-770"], "owasp": "A05:2021", "doc": "https://docs.aws.amazon.com/Route53/latest/DeveloperGuide/best-practices-dns.html" }, "countermeasures": ["DNS gerenciado com anycast/Shield, health checks e failover"] }
+        ]
+      }
+    },
+    "network": {
+      "name": "Rede (VPC / VNet / Subnet / Firewall / NSG)",
+      "dfd_element": "data_flow",
+      "applicable_stride": ["T", "I", "D"],
+      "description": "Topologia e controles de rede (VPC/VNet, subnets, firewalls, security groups).",
+      "threats": {
+        "I": [
+          { "id": "net-I-1", "threat": "Movimento lateral / acesso indevido por rede aberta", "vulnerability": "Security groups/NSG permissivos (0.0.0.0/0); subnets publicas desnecessarias", "refs": { "cwe": ["CWE-668", "CWE-1327"], "owasp": "A05:2021", "doc": "https://docs.aws.amazon.com/vpc/latest/userguide/vpc-security-groups.html" }, "countermeasures": ["Least privilege de rede, segmentacao (subnets privadas), NACLs, micro-segmentacao"] }
+        ],
+        "T": [
+          { "id": "net-T-1", "threat": "Interceptacao/MITM em trafego interno", "vulnerability": "Trafego interno sem criptografia", "refs": { "cwe": ["CWE-319"], "owasp": "A02:2021", "doc": "https://docs.aws.amazon.com/vpc/latest/privatelink/what-is-privatelink.html" }, "countermeasures": ["TLS interno/mTLS, PrivateLink/endpoints, evitar trafego pela internet"] }
+        ],
+        "D": [
+          { "id": "net-D-1", "threat": "Exaustao/flood de rede", "vulnerability": "Sem inspecao/limites de borda", "refs": { "cwe": ["CWE-770"], "owasp": "A05:2021", "doc": "https://docs.aws.amazon.com/network-firewall/latest/developerguide/what-is-aws-network-firewall.html" }, "countermeasures": ["Network Firewall/Azure Firewall, Shield, flow logs e monitoramento"] }
+        ]
+      }
+    },
+    "boundary": {
+      "name": "Fronteira de confianca (Conta / Regiao)",
+      "dfd_element": "trust_boundary",
+      "applicable_stride": ["I", "E"],
+      "description": "Limites organizacionais como conta cloud e regiao.",
+      "threats": {
+        "I": [
+          { "id": "bnd-I-1", "threat": "Vazamento de dados entre contas/ambientes", "vulnerability": "Compartilhamento cross-account amplo; ambientes nao isolados", "refs": { "cwe": ["CWE-668"], "owasp": "A01:2021", "doc": "https://docs.aws.amazon.com/whitepapers/latest/organizing-your-aws-environment/organizing-your-aws-environment.html" }, "countermeasures": ["Separar contas por ambiente, SCPs, IAM Access Analyzer para acesso externo"] }
+        ],
+        "E": [
+          { "id": "bnd-E-1", "threat": "Travessia indevida de fronteira (cross-account assume-role)", "vulnerability": "Trust policies amplas sem ExternalId/condicoes", "refs": { "cwe": ["CWE-269"], "owasp": "A01:2021", "doc": "https://docs.aws.amazon.com/IAM/latest/UserGuide/id_roles_create_for-user_externalid.html" }, "countermeasures": ["Condicoes em trust policy (ExternalId, conta de origem), least privilege cross-account"] }
+        ]
+      }
+    },
+    "secrets_kms": {
+      "name": "Segredos / Gestao de Chaves (KMS / Key Vault)",
+      "dfd_element": "data_store",
+      "applicable_stride": ["T", "I", "E"],
+      "description": "Cofre de segredos e chaves criptograficas.",
+      "threats": {
+        "I": [
+          { "id": "kms-I-1", "threat": "Acesso indevido a chaves/segredos expoe todos os dados protegidos", "vulnerability": "Key policy/acesso amplo ao vault", "refs": { "cwe": ["CWE-522", "CWE-200"], "owasp": "A02:2021", "doc": "https://docs.aws.amazon.com/kms/latest/developerguide/best-practices.html" }, "countermeasures": ["Least privilege em key policies, separar quem usa de quem administra, logs de uso (CloudTrail)"] }
+        ],
+        "T": [
+          { "id": "kms-T-1", "threat": "Exclusao/desabilitacao de chave torna dados irrecuperaveis", "vulnerability": "Sem janela de delecao/protecao", "refs": { "cwe": ["CWE-404"], "owasp": "A08:2021", "doc": "https://docs.aws.amazon.com/kms/latest/developerguide/deleting-keys.html" }, "countermeasures": ["Janela de delecao, protecao contra delete, backup de chaves/segredos"] }
+        ],
+        "E": [
+          { "id": "kms-E-1", "threat": "Uso de chave para decifrar dados alem do escopo", "vulnerability": "Grants/condicoes ausentes (ex.: kms:ViaService)", "refs": { "cwe": ["CWE-269"], "owasp": "A01:2021", "doc": "https://docs.aws.amazon.com/kms/latest/developerguide/grants.html" }, "countermeasures": ["Grants com escopo, condicoes (ViaService/EncryptionContext), rotacao de chaves"] }
+        ]
+      }
+    },
+    "monitoring": {
+      "name": "Monitoramento / Observabilidade / Auditoria",
+      "dfd_element": "process",
+      "applicable_stride": ["R", "T", "I"],
+      "description": "Logs, metricas, tracing e trilha de auditoria (CloudWatch, CloudTrail, Monitor, App Insights).",
+      "threats": {
+        "R": [
+          { "id": "mon-R-1", "threat": "Atacante apaga/altera logs para encobrir acoes", "vulnerability": "Logs sem integridade/imutabilidade; sem centralizacao", "refs": { "cwe": ["CWE-778", "CWE-117"], "owasp": "A09:2021", "doc": "https://docs.aws.amazon.com/awscloudtrail/latest/userguide/cloudtrail-log-file-validation-intro.html" }, "countermeasures": ["Log file validation, conta de log segregada, retencao e WORM, alertas de tampering"] }
+        ],
+        "I": [
+          { "id": "mon-I-1", "threat": "Logs contem dados sensiveis/PII", "vulnerability": "Logging de tokens/PII sem mascaramento", "refs": { "cwe": ["CWE-532"], "owasp": "A09:2021", "doc": "https://cheatsheetseries.owasp.org/cheatsheets/Logging_Cheat_Sheet.html" }, "countermeasures": ["Mascarar/nao logar segredos/PII, criptografia dos logs, acesso restrito"] }
+        ],
+        "T": [
+          { "id": "mon-T-1", "threat": "Injecao em logs (log forging) corrompe analise", "vulnerability": "Entrada do usuario gravada sem neutralizacao", "refs": { "cwe": ["CWE-117"], "owasp": "A09:2021", "doc": "https://owasp.org/www-community/attacks/Log_Injection" }, "countermeasures": ["Neutralizar quebras de linha/controle, logging estruturado (JSON)"] }
+        ]
+      }
+    },
+    "devops_iac": {
+      "name": "DevOps / Infrastructure as Code (CloudFormation / Azure DevOps)",
+      "dfd_element": "process",
+      "applicable_stride": ["S", "T", "R", "E"],
+      "description": "Pipelines de CI/CD e templates de infraestrutura.",
+      "threats": {
+        "S": [
+          { "id": "iac-S-1", "threat": "Impersonacao no pipeline (runner/identidade comprometida)", "vulnerability": "Credenciais de pipeline de longa duracao; segredos no repo", "refs": { "cwe": ["CWE-287", "CWE-798"], "owasp": "A07:2021", "doc": "https://docs.github.com/actions/deployment/security-hardening-your-deployments/about-security-hardening-with-openid-connect" }, "countermeasures": ["OIDC federation (sem secrets longos), segregar ambientes, proteger branches"] }
+        ],
+        "T": [
+          { "id": "iac-T-1", "threat": "Adulteracao de template/artefato (supply chain)", "vulnerability": "Templates/artefatos sem assinatura/verificacao", "refs": { "cwe": ["CWE-494", "CWE-345"], "owasp": "A08:2021", "doc": "https://slsa.dev/" }, "countermeasures": ["Assinar artefatos (SLSA), revisao obrigatoria, scan de IaC (cfn-lint/checkov)"] }
+        ],
+        "R": [
+          { "id": "iac-R-1", "threat": "Deploys sem rastreabilidade", "vulnerability": "Pipeline sem logs/aprovacoes", "refs": { "cwe": ["CWE-778"], "owasp": "A09:2021", "doc": "https://docs.aws.amazon.com/AWSCloudFormation/latest/UserGuide/cfn-using-cloudtrail.html" }, "countermeasures": ["Logs de deploy, aprovacoes manuais, trilha por commit"] }
+        ],
+        "E": [
+          { "id": "iac-E-1", "threat": "Pipeline com permissoes amplas vira vetor de escalada", "vulnerability": "Role de deploy com AdministratorAccess", "refs": { "cwe": ["CWE-269"], "owasp": "A01:2021", "doc": "https://docs.aws.amazon.com/IAM/latest/UserGuide/access_policies_boundaries.html" }, "countermeasures": ["Least privilege na role de deploy, permission boundaries, ambientes isolados"] }
+        ]
+      }
+    },
+    "governance": {
+      "name": "Governanca (Resource Group / Organizacao)",
+      "dfd_element": "trust_boundary",
+      "applicable_stride": ["R", "E"],
+      "description": "Agrupamento e governanca de recursos (Resource Groups, Organizations).",
+      "threats": {
+        "E": [
+          { "id": "gov-E-1", "threat": "Permissoes herdadas amplas no escopo do grupo/assinatura", "vulnerability": "RBAC no nivel de subscription/RG concedido amplamente", "refs": { "cwe": ["CWE-269"], "owasp": "A01:2021", "doc": "https://learn.microsoft.com/azure/role-based-access-control/best-practices" }, "countermeasures": ["RBAC no menor escopo possivel, revisao de atribuicoes, PIM/just-in-time"] }
+        ],
+        "R": [
+          { "id": "gov-R-1", "threat": "Mudancas de configuracao sem rastreio/policy", "vulnerability": "Sem policy as code / activity log", "refs": { "cwe": ["CWE-778"], "owasp": "A09:2021", "doc": "https://learn.microsoft.com/azure/governance/policy/overview" }, "countermeasures": ["Azure Policy/SCP, activity logs, guardrails preventivos"] }
+        ]
+      }
+    },
+    "ml_ai": {
+      "name": "ML / IA (Vertex AI / Azure ML / Azure OpenAI)",
+      "dfd_element": "process",
+      "applicable_stride": ["S", "T", "R", "I", "D", "E"],
+      "description": "Servicos de Machine Learning e IA generativa. Considerar tambem o OWASP Top 10 for LLM Applications.",
+      "threats": {
+        "S": [
+          { "id": "ml-S-1", "threat": "Uso indevido de endpoint/model API por falta de autenticacao", "vulnerability": "Endpoint de inferencia sem auth; chaves expostas", "refs": { "cwe": ["CWE-306", "CWE-798"], "owasp": "A07:2021", "doc": "https://learn.microsoft.com/azure/ai-services/openai/how-to/managed-identity" }, "countermeasures": ["Managed identity/keyless, autenticacao no endpoint, rotacao de chaves"] }
+        ],
+        "T": [
+          { "id": "ml-T-1", "threat": "Prompt injection / data poisoning manipula o modelo", "vulnerability": "Entrada nao confiavel concatenada ao prompt; dados de treino nao validados", "refs": { "cwe": ["CWE-94", "CWE-1426"], "owasp": "LLM01:2025 Prompt Injection (OWASP LLM Top 10)", "doc": "https://genai.owasp.org/llm-top-10/" }, "countermeasures": ["Separar instrucoes de dados, validar/limitar tools, validar fontes de treino, guardrails de saida"] }
+        ],
+        "R": [
+          { "id": "ml-R-1", "threat": "Inferencias/decisoes sem rastreio", "vulnerability": "Sem log de prompts/respostas e versao de modelo", "refs": { "cwe": ["CWE-778"], "owasp": "A09:2021", "doc": "https://learn.microsoft.com/azure/machine-learning/concept-enterprise-security" }, "countermeasures": ["Log de inferencias (sem PII), versionamento de modelo/dataset, model registry"] }
+        ],
+        "I": [
+          { "id": "ml-I-1", "threat": "Vazamento de dados de treino/PII ou de output sensivel (sensitive information disclosure)", "vulnerability": "Modelo memoriza dados; saida sem filtro", "refs": { "cwe": ["CWE-200"], "owasp": "LLM02:2025 Sensitive Information Disclosure", "doc": "https://genai.owasp.org/llm-top-10/" }, "countermeasures": ["Sanitizar/anonimizar dados de treino, filtros de saida (DLP), isolamento de dados privados"] }
+        ],
+        "D": [
+          { "id": "ml-D-1", "threat": "Consumo excessivo (model denial of service / custo)", "vulnerability": "Sem limites de tokens/requisicao", "refs": { "cwe": ["CWE-400"], "owasp": "LLM10:2025 Unbounded Consumption", "doc": "https://genai.owasp.org/llm-top-10/" }, "countermeasures": ["Rate limiting e quotas, limites de tokens, alarmes de custo"] }
+        ],
+        "E": [
+          { "id": "ml-E-1", "threat": "Excessive agency: agente/tool com permissoes alem do necessario", "vulnerability": "Tools/conexoes com privilegios amplos acionaveis por prompt", "refs": { "cwe": ["CWE-269"], "owasp": "LLM06:2025 Excessive Agency", "doc": "https://genai.owasp.org/llm-top-10/" }, "countermeasures": ["Least privilege nas tools, human-in-the-loop para acoes sensiveis, escopo minimo"] }
+        ]
+      }
+    }
+  }
+}

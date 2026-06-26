@@ -1,0 +1,60 @@
+{
+  "gerado_em": "2026-06-25T22:37:36",
+  "dataset": "C:\\Users\\tlper\\OneDrive\\Documentos\\CURSOR-PROJECTS\\POS-TECH-FIAP-FASE-5\\dataset_augmented",
+  "num_classes": 32,
+  "num_imagens": 2140,
+  "num_objetos": 12840,
+  "boxes_invalidos_descartados": 0,
+  "xml_sem_imagem_ou_imagem_sem_label": 0,
+  "split_strategy": "group_aware_por_base (sem leakage entre augmentacoes)",
+  "input_mode": "yolo_txt",
+  "train_augs_per_base": "todas",
+  "eval_augs_per_base": 1,
+  "bases_por_split": {
+    "train": 172,
+    "val": 21,
+    "test": 21
+  },
+  "split": {
+    "train": 1720,
+    "val": 21,
+    "test": 21
+  },
+  "objetos_por_classe": {
+    "compute_service": 2350,
+    "boundary_subnet_private": 1190,
+    "boundary_vpc_or_vnet": 1180,
+    "actor_user": 1170,
+    "boundary_subnet_public": 860,
+    "data_database": 650,
+    "compute_load_balancer": 510,
+    "boundary_region": 490,
+    "boundary_cloud": 440,
+    "boundary_autoscaling_group": 410,
+    "obs_monitoring": 380,
+    "edge_cdn": 340,
+    "integration_orchestrator": 290,
+    "edge_waf": 290,
+    "edge_gateway": 280,
+    "boundary_resource_group": 280,
+    "data_storage": 260,
+    "external_web_service": 190,
+    "security_identity_provider": 170,
+    "security_key_management": 170,
+    "external_backend_service": 150,
+    "backup_service": 120,
+    "edge_ddos_protection": 110,
+    "data_cache": 110,
+    "obs_audit": 110,
+    "external_saas_service": 100,
+    "external_entry_point": 70,
+    "communication_service": 70,
+    "edge_portal": 70,
+    "compute_worker": 30
+  },
+  "classes_raras_(<50_objetos)": {
+    "actor_admin": 0,
+    "integration_messaging": 0,
+    "compute_worker": 30
+  }
+}

@@ -1,0 +1,91 @@
+{
+  "image_path": "real_diagrams/aws1.png",
+  "image_width": 1338,
+  "image_height": 802,
+  "conf_threshold": 0.25,
+  "detections": [
+    {
+      "class_id": 0,
+      "class_name": "actor_user",
+      "display_name": "Usuario / Ator",
+      "archetype": "user_actor",
+      "dfd_element": "external_entity",
+      "provider": "generic",
+      "confidence": 0.917,
+      "bbox": [
+        1240.2,
+        150.7,
+        1329.3,
+        232.9
+      ]
+    },
+    {
+      "class_id": 10,
+      "class_name": "compute_load_balancer",
+      "display_name": "Load Balancer",
+      "archetype": "load_balancer",
+      "dfd_element": "data_flow",
+      "provider": "generic",
+      "confidence": 0.8797,
+      "bbox": [
+        399.4,
+        367.4,
+        473.3,
+        441.2
+      ]
+    },
+    {
+      "class_id": 13,
+      "class_name": "data_database",
+      "display_name": "Banco de dados",
+      "archetype": "relational_db",
+      "dfd_element": "data_store",
+      "provider": "generic",
+      "confidence": 0.692,
+      "bbox": [
+        546.8,
+        229.7,
+        628.7,
+        309.4
+      ]
+    }
+  ],
+  "archetype_summary": [
+    {
+      "archetype": "load_balancer",
+      "dfd_element": "data_flow",
+      "count": 1,
+      "max_confidence": 0.8797,
+      "providers": [
+        "generic"
+      ],
+      "display_names": [
+        "Load Balancer"
+      ]
+    },
+    {
+      "archetype": "relational_db",
+      "dfd_element": "data_store",
+      "count": 1,
+      "max_confidence": 0.692,
+      "providers": [
+        "generic"
+      ],
+      "display_names": [
+        "Banco de dados"
+      ]
+    },
+    {
+      "archetype": "user_actor",
+      "dfd_element": "external_entity",
+      "count": 1,
+      "max_confidence": 0.917,
+      "providers": [
+        "generic"
+      ],
+      "display_names": [
+        "Usuario / Ator"
+      ]
+    }
+  ]
+}
