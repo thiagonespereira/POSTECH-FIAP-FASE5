@@ -97,6 +97,19 @@ vários minutos se o Ollama estiver em CPU.
 
 **Guia operacional completo:** [`docs/RESULTADOS.md`](docs/RESULTADOS.md) (seção *Teste integrado*).
 
+## Demo no Google Colab (link público temporário)
+
+Notebook pronto para avaliação na nuvem — clone do repo, setup Ollama e Gradio com `share=True`
+(link `*.gradio.live`):
+
+1. Abra [`notebooks/colab_stride_demo.ipynb`](notebooks/colab_stride_demo.ipynb) no Colab
+   (ou faça upload do arquivo).
+2. **Runtime → GPU** (T4).
+3. Execute as células em ordem; na última, copie o link **`gradio.live`** que aparece na saída.
+
+Repositório clonado: [github.com/thiagonespereira/POSTECH-FIAP-FASE5](https://github.com/thiagonespereira/POSTECH-FIAP-FASE5)
+(modelo YOLO já incluso — sem download extra).
+
 ## Estrutura
 
 ```
@@ -108,6 +121,7 @@ src/modulo5_report/      # report_generator.py
 src/modulo6_api/         # pipeline.py, api.py, gradio_app.py
 scripts/run_api.py
 scripts/run_gradio.py
+notebooks/colab_stride_demo.ipynb  # demo Colab + gradio.live
 knowledge_base/          # stride_kb.json, class_to_archetype.json
 models/component_detector.pt
 real_diagrams/           # diagramas de teste (aws/azure/gcp)

@@ -31,6 +31,7 @@ from modulo5_report.report_generator import (  # noqa: E402
     ReportNarrator,
     build_full_markdown,
     markdown_to_html,
+    resolve_ollama_base_url,
 )
 
 
@@ -125,7 +126,10 @@ class ThreatModelingPipeline:
         llm_used = False
         if use_llm:
             _report_progress(on_progress, 0.65, "Verificando Ollama...")
-            narrator = ReportNarrator(model=self.llm_model, base_url=self.ollama_base_url)
+            narrator = ReportNarrator(
+                model=self.llm_model,
+                base_url=resolve_ollama_base_url(),
+            )
             if narrator.is_available():
                 _report_progress(on_progress, 0.70, "Gerando narrativa com LLM (pode demorar)...")
                 try:

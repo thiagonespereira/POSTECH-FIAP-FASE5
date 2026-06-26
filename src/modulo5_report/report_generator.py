@@ -38,7 +38,33 @@ BASE_DIR = Path(__file__).resolve().parents[2]
 SRC_DIR = Path(__file__).resolve().parents[1]
 
 DEFAULT_MODEL = os.environ.get("LLM_MODEL", "llama3.1:8b")
-DEFAULT_BASE_URL = os.environ.get("OLLAMA_HOST", "http://localhost:11434")
+
+
+def _normalize_ollama_base_url(url: str) -> str:
+    """Garante URL HTTP válida. Aceita host:port (convenção do binário Ollama)."""
+    url = (url or "").strip().rstrip("/")
+    if not url:
+        return "http://localhost:11434"
+    if not url.startswith(("http://", "https://")):
+        return f"http://{url}"
+    return url
+
+
+def resolve_ollama_base_url() -> str:
+    """
+    URL da API HTTP do Ollama para o cliente Python.
+
+    - OLLAMA_BASE_URL: preferido (ex.: http://127.0.0.1:11434)
+    - OLLAMA_HOST: fallback (ex.: 127.0.0.1:11434 — sem scheme, como o binário usa)
+    """
+    if os.environ.get("OLLAMA_BASE_URL"):
+        return _normalize_ollama_base_url(os.environ["OLLAMA_BASE_URL"])
+    if os.environ.get("OLLAMA_HOST"):
+        return _normalize_ollama_base_url(os.environ["OLLAMA_HOST"])
+    return "http://localhost:11434"
+
+
+DEFAULT_BASE_URL = resolve_ollama_base_url()
 
 PROMPT_TEMPLATE = """Voce e um especialista senior em seguranca da informacao e threat modeling (metodologia STRIDE).
 Escreva, em PORTUGUES do Brasil, a parte NARRATIVA de um relatorio de modelagem de ameacas.
@@ -72,10 +98,10 @@ DADOS DO MODELO DE AMEACAS (deterministico):
 class ReportNarrator:
     """Redige a narrativa do relatorio STRIDE usando um LLM local (Ollama)."""
 
-    def __init__(self, model: str = DEFAULT_MODEL, base_url: str = DEFAULT_BASE_URL,
+    def __init__(self, model: str = DEFAULT_MODEL, base_url: str | None = None,
                  temperature: float = 0.2):
         self.model = model
-        self.base_url = base_url.rstrip("/")
+        self.base_url = _normalize_ollama_base_url(base_url or resolve_ollama_base_url())
         self.temperature = temperature
         self._llm = None
 

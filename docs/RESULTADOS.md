@@ -513,6 +513,29 @@ trabalho-final-fase5/
 
 ---
 
+## Demo Google Colab (`notebooks/colab_stride_demo.ipynb`)
+
+**Objetivo:** permitir que um avaliador acesse a UI via link público temporário, sem instalar
+nada localmente — alinhado à discussão de usar `gradio.live` na sessão Colab.
+
+**Fluxo do notebook (5 células):**
+
+| # | Etapa |
+|---|--------|
+| 1 | `git clone` de [POSTECH-FIAP-FASE5](https://github.com/thiagonespereira/POSTECH-FIAP-FASE5) |
+| 2 | `pip install -r requirements.txt` (Colab já traz PyTorch+CUDA) |
+| 3 | Verifica `models/component_detector.pt` no repo |
+| 4 | Instala Ollama (Linux), `ollama serve` + `ollama pull llama3.1:8b` |
+| 5 | `build_app().launch(share=True)` → link `https://....gradio.live` |
+
+**Observações:**
+- Link público dura até **72 h** e cai se a sessão Colab encerrar.
+- Última célula deve permanecer **rodando** (bloqueia o kernel — esperado).
+- Se VRAM apertar (YOLO + LLM), desligar toggle LLM na UI (modo determinístico).
+- Mesmo `gradio_app.py` do Módulo 6 — zero duplicação de lógica.
+
+---
+
 ## Etapa 6 — API FastAPI + UI Gradio (Módulo 6)
 
 **Objetivo:** expor o pipeline completo (Módulos 3–5) via API REST e interface web.
